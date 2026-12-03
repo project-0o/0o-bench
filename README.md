@@ -4,27 +4,23 @@
 
 ## Summary
 
-We tested three configurations of two open-weight models on a private set of hard engineering problems taken from
-real work on the Project 0o inference engine. Every problem is one we had already solved and verified in the engine,
-so each answer could be graded against a known-good solution.
+0o-bench is our custom bench for ranking models based on genuine usability in challenging Software-engineering tasks. Each problem is one we've already encountered and solved in the Project 0o inference engine, so each answer could be graded against a known-good solution.
 
 | Rank | Model and configuration | Score | Typical reasoning per answer |
 | --- | --- | --- | --- |
-| 1 | **Qwen3.8-27B, reasoning effort `xhigh`, with reasoning-loop prevention** | **93%** | 45-65k tokens |
-| 2 | Qwen3.8-27B, reasoning effort `medium` | 87% | 10-30k tokens |
-| 3 | Inkling 2 Mini (reasoning effort default) | 81% | 17-110k tokens |
-| 4 | Qwen3.8-27B, reasoning effort `xhigh`, no loop prevention | 80% | 40-150k tokens |
+| 1 | **Qwen3.8-27B (UD-Q4_K_M), reasoning effort `xhigh`, with reasoning-loop prevention** | **93%** | 45-65k tokens |
+| 2 | Qwen3.8-27B (UD-Q4_K_M), reasoning effort `medium` | 87% | 10-30k tokens |
+| 3 | Ternary Bonsai 2.5 27B (PTQ1_0), reasoning effort `xhigh`, with reasoning-loop prevention | 84% | 30-80k tokens |
+| 4 | Inkling-2-Mini (reasoning effort default) | 81% | 17-110k tokens |
+| 5 | Qwen3.8-27B (UD-Q4_K_M), reasoning effort `xhigh`, no loop prevention | 80% | 40-150k tokens |
 
 The headline findings:
 
-- **Qwen3.8-27B is the strongest model we tested for this kind of work.** At its highest reasoning effort it produced
+- **Qwen3.8-27B is the best model we've tested so far** At its highest reasoning effort it produced
   the best answers on every kind of problem, but only when it did not get stuck repeating itself.
-- **Its `medium` effort is the best value.** It came within six points of the top score while reasoning three to five
-  times less, and it never ran out of budget.
-- **Inkling 2 Mini is fast and strong at low-level code, but less reliable on subtle correctness and needs a very
-  large reasoning budget.** At smaller budgets it often never reached an answer.
-- **Reasoning budget decides the results more than anything else.** Several of the problems could not be finished in
-  40k tokens by any model; at 80k-150k most of them were.
+- The `medium` effort is the best balance It came within six points of the top score while reasoning three to five
+  times less.
+- Inkling 2 Mini is fast and strong at low-level code, but less reliable on subtle correctness and reasons a substantial amount.
 
 ## The test
 
@@ -48,39 +44,23 @@ compiler's error output, the way a developer would report it, and counted the co
 **Scoring.** Each problem is scored as a fraction of its points, and the overall score is the average over problems,
 each weighted equally. Where a configuration answered each problem twice, both answers count.
 
-**Setup.** All models ran locally on an NVIDIA DGX Spark (GB10, 128 GB unified memory) in the Project 0o engine:
+**Setup.** All models ran locally on an NVIDIA DGX Spark in the Project 0o engine:
 
-- Inkling 2 Mini: the official checkpoint's own NVFP4 expert weights, everything else Q8_0 (a lossless conversion of
-  the release). Sampling as recommended by its publisher (temperature 1.0). Default reasoning effort.
-- Qwen3.8-27B: Unsloth's dynamic 4-bit GGUF (about 4.8 bits per weight on average), with a DFlash2 draft model for
-  speculative decoding. Sampling as recommended by Qwen for coding (temperature 0.6, top-p 0.95, top-k 20).
-  Reasoning effort set through the chat template (`xhigh` is Qwen's default; `medium` was set explicitly).
-- Output budget (reasoning plus answer) of 40k, 80k, and finally 150k tokens per answer.
+- Inkling 2 Mini: the official checkpoint's own NVFP4 expert weights, Default reasoning effort.
+- Qwen3.8-27B: Unsloth's dynamic 4-bit GGUF, with a DFlash2 draft model for speculative decoding. Sampling as recommended by Qwen for coding (temperature 0.6, top-p 0.95, top-k 20).
+- Ternary Bonsai 2.5 27B: PrismML's ternary release (PTQ1_0)
 
 ## How the models did
 
 ### Qwen3.8-27B, `xhigh` with reasoning-loop prevention: 93%
 
-The best results overall. Its code was consistently correct and often more thorough than our own fixes: on one
-problem it produced a fully correct solution that also handled edge cases our shipped fix still misses. Its designs
-covered details the other models missed.
+**Strengths:** This model did great at writing functioning code and following through thoroughly on difficult tasks. This is the best for truly difficult problems and tasks.
 
-**Strengths:** writing correct code, low-level and kernel work, careful handling of edge cases, complete designs.
-
-**Weaknesses:**
-
-- **It often fails to explain its work.** It reliably finds the right fix, but tends to skip *why* the failure happens
-  at all or how a piece of code is reached. Several answers lost points only for that.
-- **Small slips in otherwise correct code.** One answer had a compile error (writing to a loop variable declared
-  `const`). Given the compiler output, it fixed it immediately.
-- **It reasons for a long time.** 45-65k tokens per answer, about 1.5-2 hours per problem on the Spark when running six
-  at once.
+**Weakness** The only real/consistent struggle with this model is explaining it's work (this can likely be resolved by just *asking* the model why it decided to approach things the way it did) otherwise can feel particularly slow waiting for this model to finish it's work.
 
 ### Qwen3.8-27B, `medium`: 87%
 
-Nearly as good as `xhigh` at a fraction of the cost: 10-30k tokens per answer, and it finished every problem with room
-to spare. On one problem it gave the only fully correct explanation and fix of any model. It matched our own fixes on
-most code problems.
+**Strengths:** This model and config were nearly as good as xhigh for a fraction of the cost and time, very decent work.
 
 **Weaknesses:** its designs are shallower on the hardest system-design work (it missed details `xhigh` caught), and on
 one problem it declared a required part of the task "out of scope" instead of solving it. It also invented a
@@ -88,24 +68,32 @@ supporting detail once, contradicting the facts it was given.
 
 This is the setting we would use for everyday work, and switch to `xhigh` for the hardest problems.
 
+### Ternary Bonsai 2.5 27B, `xhigh` with reasoning-loop prevention: 84%
+
+answers finished on their own (30-80k tokens, about 51k typical); the loop prevention never had to act.
+
+**Strengths:** low-level and data-layout code, precise bug finding, complete designs with the right edge cases.
+
+**Weaknesses:**
+- Model still struggles to explain the process (could again be resolved by asking the model yourself though)
+- Failures were typically small issues a compiler would catch.
+- Less consistent than Qwen3.8-27b.
+
 ### Inkling 2 Mini: 81%
 
-Very good at low-level, bit-exact code and kernel work. It got perfect scores there and, given enough budget, also
-solved the hardest code problem perfectly. It is also by far the fastest model per token on our hardware (about 41
-tokens/s for a single request versus about 27 for Qwen3.8-27B with speculative decoding).
+**Strengths:** Very good at low-level, bit-exact code and kernel work. It got perfect scores there and, given enough budget, also
+solved the hardest code problem perfectly. It is also by far the fastest model per token.
 
 **Weaknesses:**
 
 - **Subtle correctness.** On the problem that required reasoning about hidden state across a restart, both of its
   answers contained the same off-by-one that would have silently corrupted results, while being confidently argued.
 - **Inconsistency.** Its two answers to the same problem were sometimes far apart (a full score and less than half).
-- **Budget hunger.** At 40k tokens it finished fewer than half of its answers; at 80k most; one problem needed up to
-  110k. At a lower sampling temperature than recommended it fell into reasoning loops, which its publisher also lists
-  as a known limitation.
+- **High reasoning.** This model used the most reasoning tokens (excluding qwen3.8-27b xhigh without loop prevention) and performed worse than medium which was decently fast and token efficient.
 
 ### Qwen3.8-27B, `xhigh` without loop prevention: 80%
 
-When it worked, the same quality as above. But on long design problems it twice fell into a degenerate loop, repeating
+When it worked it had the same quality as above. But on long design problems it twice fell into a degenerate loop, repeating
 the same sentence with one word changed. Once it recovered by itself after wasting about 30k tokens; once it never
 recovered and used its entire 150k-token budget without answering. That single failure is the difference between this
 row and the top one.
@@ -133,13 +121,3 @@ does happen, it costs a few thousand tokens instead of the whole answer.
   levels, so it can be changed per request.
 - **Use the publisher's recommended sampling.** Inkling 2 Mini at a lower temperature than recommended looped far more
   often.
-
-## Limitations
-
-- Small sample: six problems, one or two answers per problem per configuration. The two `xhigh` rows have one answer
-  per problem, so they are less certain than the others.
-- Rubric-graded problems were graded by us, against rubrics fixed before seeing any output; the automatically graded
-  problems need no judgment.
-- One quantization per model, on one machine. Qwen3.8-27B ran as a lossy 4-bit quantization; a higher-precision file
-  might score differently.
-- The problems are all from one domain (inference-engine development). We make no claims about other kinds of work.
