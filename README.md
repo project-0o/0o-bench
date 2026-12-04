@@ -8,11 +8,12 @@
 
 | Rank | Model and configuration | Score | Typical reasoning per answer |
 | --- | --- | --- | --- |
-| 1 | **Qwen3.8-27B (UD-Q4_K_M), reasoning effort `xhigh`, with reasoning-loop prevention** | **93%** | 45-65k tokens |
-| 2 | Qwen3.8-27B (UD-Q4_K_M), reasoning effort `medium` | 87% | 10-30k tokens |
-| 3 | Ternary Bonsai 2.5 27B (PTQ1_0), reasoning effort `xhigh`, with reasoning-loop prevention | 84% | 30-80k tokens |
-| 4 | Inkling-2-Mini (reasoning effort default) | 81% | 17-110k tokens |
-| 5 | Qwen3.8-27B (UD-Q4_K_M), reasoning effort `xhigh`, no loop prevention | 80% | 40-150k tokens |
+| 1 | **Qwen3.8-27B (UD-Q4_K_M), reasoning effort `xhigh`, with reasoning-loop prevention** | **93%** | 56k average |
+| 2 | Qwen3.8-27B (Q4_K_M-0o-max), reasoning effort `xhigh`, with reasoning-loop prevention | 88% | 59k average |
+| 3 | Qwen3.8-27B (UD-Q4_K_M), reasoning effort `medium` | 87% | 18k average |
+| 4 | Inkling-2-Mini (reasoning effort default) | 86% | 46k average |
+| 5 | Ternary Bonsai 2.5 27B (PTQ1_0), reasoning effort `xhigh`, with reasoning-loop prevention | 84% | 54k average |
+| 6 | Qwen3.8-27B (UD-Q4_K_M), reasoning effort `xhigh`, no loop prevention | 80% | 82k average |
 
 The headline findings:
 
