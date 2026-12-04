@@ -12,6 +12,7 @@
 | 4 | Inkling-2-Mini (reasoning effort default) | 86% | 46k average |
 | 5 | Ternary Bonsai 2.5 27B (PTQ1_0), reasoning effort `xhigh`, with reasoning-loop prevention | 84% | 54k average |
 | 6 | Qwen3.8-27B (UD-Q4_K_M), reasoning effort `xhigh`, no loop prevention | 80% | 82k average |
+| 7 | Qwen3.5-4B (Q4_K_M), reasoning on, with loop prevention | 11% | 13k average |
 
 The headline findings:
 
