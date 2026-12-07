@@ -1,3 +1,7 @@
+# Important note
+0o-bench is going to be rebuilt soon to measure model performance in several (likely 3) categories.<br><br>
+The goal of 0o-bench is *not* to measure the intelligence of models ranking every single model individually, the goal is instead to rank models in their ability to produce genuine, quality work, capable of deployment.
+
 # Project 0o Real-Work Test: Local Models on Complex Optimization Problems
 
 ## Summary
